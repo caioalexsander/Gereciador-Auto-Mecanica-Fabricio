@@ -22,8 +22,10 @@ export default function ListaOrdensScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const consultaAtual = useRef(0);
+  const [diagnostico, setDiagnostico] = useState('Aguardando atualização...');
 
   const carregarOrdens = useCallback(async (mostrarLoading = false) => {
+    setDiagnostico('Iniciando consulta...');
     const numeroConsulta = ++consultaAtual.current;
 
     if (mostrarLoading) {
@@ -31,7 +33,9 @@ export default function ListaOrdensScreen() {
     }
 
     try {
+      
       const dados = await ordemService.listar();
+      setDiagnostico(`Consulta concluída. Ordens encontradas: ${dados.length}`);
 
       // Ignora resultados de consultas antigas.
       if (numeroConsulta !== consultaAtual.current) {
@@ -41,6 +45,9 @@ export default function ListaOrdensScreen() {
       setOrdens(dados);
 
     } catch (error) {
+
+      setDiagnostico(`ERRO: ${String(error)}`);
+
       if (numeroConsulta === consultaAtual.current) {
         console.error('Erro ao carregar ordens:', error);
         Alert.alert('Erro', 'Não foi possível carregar as ordens de serviço.');
@@ -55,6 +62,7 @@ export default function ListaOrdensScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      console.log('LISTA RECEBEU FOCO');
       carregarOrdens(true);
 
       return () => {
@@ -62,6 +70,7 @@ export default function ListaOrdensScreen() {
         consultaAtual.current += 1;
       };
     }, [carregarOrdens])
+    
   );
 
   const onRefresh = () => {
@@ -117,6 +126,15 @@ export default function ListaOrdensScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      <Text style={{
+        padding: 10,
+        backgroundColor: '#FFF3CD',
+        color: '#333',
+        fontSize: 13,
+      }}>
+        {diagnostico}
+      </Text>
 
       <FlatList
         data={ordens}

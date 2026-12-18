@@ -3,12 +3,16 @@ import { OrdemServico, OrdemServicoInsert } from '../types/ordem.types';
 
 export const ordemService = {
   async listar(): Promise<OrdemServico[]> {
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from('ordens_servico')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false });
 
+    console.log('TOTAL INFORMADO PELO SUPABASE:', count);
+    console.log('REGISTROS RECEBIDOS:', data?.length);
+
     if (error) throw error;
+
     return data || [];
   },
 
