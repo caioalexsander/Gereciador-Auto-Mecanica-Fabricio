@@ -90,6 +90,44 @@ export default function ListaOrdensScreen() {
       carregarOrdens(false);
     };
 
+  const [excluindoId, setExcluindoId] = useState<string | null>(null);
+
+  const confirmarExclusao = (ordem: OrdemServico) => {
+    if (!ordem.id) return;
+
+    const numero = ordem.numero?.toString().padStart(4, '0') ?? '????';
+
+    Alert.alert(
+      'Excluir ordem',
+      `Deseja realmente excluir a OS #${numero} de ${ordem.cliente_nome}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: () => excluirOrdem(ordem.id!),
+        },
+      ],
+    );
+  };
+
+  const excluirOrdem = async (id: string) => {
+    try {
+      setExcluindoId(id);
+      await ordemService.excluir(id);
+      setOrdens((atual) => {
+        const novas = atual.filter((o) => o.id !== id);
+        setDiagnostico(`Consulta concluída. Ordens encontradas: ${novas.length}`);
+        return novas;
+      });
+      Alert.alert('Sucesso', 'Ordem excluída com sucesso.');
+    } catch (error) {
+      console.error('Erro ao excluir ordem:', error);
+      Alert.alert('Erro', 'Não foi possível excluir a ordem de serviço.');
+    } finally {
+      setExcluindoId(null);
+    }
+  };
 
   const formatarData = (data: string) => {
     try {
@@ -160,38 +198,57 @@ export default function ListaOrdensScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.card}
-            onPress={() =>
-              navigation.navigate('FormularioOrdem', { ordemId: item.id })
-            }
-          >
+          <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.numero}>
                 OS #{item.numero?.toString().padStart(4, '0')}
               </Text>
-              <View
-                style={[
-                  styles.badge,
-                  item.tipo === 'orcamento' ? styles.badgeOrcamento : styles.badgeOS,
-                ]}
-              >
-                <Text style={styles.badgeText}>
-                  {item.tipo === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço'}
-                </Text>
+
+              <View style={styles.cardHeaderDireita}>
+                <TouchableOpacity
+                  style={styles.botaoExcluir}
+                  onPress={() => confirmarExclusao(item)}
+                  disabled={excluindoId === item.id}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  {excluindoId === item.id ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.botaoExcluirTexto}>🗑️</Text>
+                  )}
+                </TouchableOpacity>
+
+                <View
+                  style={[
+                    styles.badge,
+                    item.tipo === 'orcamento' ? styles.badgeOrcamento : styles.badgeOS,
+                  ]}
+                >
+                  <Text style={styles.badgeText}>
+                    {item.tipo === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço'}
+                  </Text>
+                </View>
               </View>
             </View>
 
-            <Text style={styles.cliente}>{item.cliente_nome}</Text>
-            <Text style={styles.veiculo}>
-              {item.veiculo_marca} {item.veiculo_modelo} — {item.veiculo_placa}
-            </Text>
+            {/* Área clicável para editar */}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('FormularioOrdem', { ordemId: item.id })
+              }
+            >
+              <Text style={styles.cliente}>{item.cliente_nome}</Text>
+              <Text style={styles.veiculo}>
+                {item.veiculo_marca} {item.veiculo_modelo} — {item.veiculo_placa}
+              </Text>
 
-            <View style={styles.cardFooter}>
-              <Text style={styles.data}>{formatarData(item.data)}</Text>
-              <Text style={styles.total}>{formatarMoeda(item.valor_total)}</Text>
-            </View>
-          </TouchableOpacity>
+              <View style={styles.cardFooter}>
+                <Text style={styles.data}>{formatarData(item.data)}</Text>
+                <Text style={styles.total}>{formatarMoeda(item.valor_total)}</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
         )}
       />
     </View>
@@ -261,6 +318,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  cardHeaderDireita: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+},
+  botaoExcluir: {
+    //backgroundColor: '#dd1600',
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  botaoExcluirTexto: {
+    fontSize: 16,
+    color: '#fff',
   },
   numero: {
     fontSize: 16,
