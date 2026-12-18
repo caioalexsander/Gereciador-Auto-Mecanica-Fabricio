@@ -1,17 +1,57 @@
-import { supabase } from './supabase';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
 import { OrdemServico, OrdemServicoInsert } from '../types/ordem.types';
 
 export const ordemService = {
+  /**
+   * Lista ordens com GET direto + cache-bust.
+   * No React Native Windows o GET do client do Supabase
+   * pode devolver resposta antiga; o insert (POST) não.
+   */
   async listar(): Promise<OrdemServico[]> {
-    const { data, error, count } = await supabase
-      .from('ordens_servico')
-      .select('*', { count: 'exact' })
-      .order('created_at', { ascending: false });
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
 
-    console.log('TOTAL INFORMADO PELO SUPABASE:', count);
-    console.log('REGISTROS RECEBIDOS:', data?.length);
+    if (sessionError) {
+      throw sessionError;
+    }
 
-    if (error) throw error;
+    if (!session?.access_token) {
+      throw new Error('Sessão não encontrada. Faça login novamente.');
+    }
+
+    // Filtro válido no PostgREST: created_at <= agora
+    // - Retorna todas as OS já criadas
+    // - URL muda a cada chamada → evita cache do GET no Windows
+    const agora = encodeURIComponent(new Date().toISOString());
+
+    const url =
+      `${SUPABASE_URL}/rest/v1/ordens_servico` +
+      `?select=*` +
+      `&order=created_at.desc` +
+      `&created_at=lte.${agora}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache, no-store, max-age=0',
+        Pragma: 'no-cache',
+      },
+    });
+
+    if (!response.ok) {
+      const texto = await response.text();
+      console.error('Erro HTTP ao listar ordens:', response.status, texto);
+      throw new Error(`Falha ao listar ordens (${response.status})`);
+    }
+
+    const data = (await response.json()) as OrdemServico[];
+
+    console.log('REGISTROS RECEBIDOS (listar direto):', data?.length);
 
     return data || [];
   },

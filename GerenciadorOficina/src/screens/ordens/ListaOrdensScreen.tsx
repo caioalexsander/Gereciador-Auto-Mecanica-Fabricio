@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
+  DeviceEventEmitter,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ordemService } from '../../services/ordem.service';
@@ -15,6 +16,9 @@ import { OrdemServico } from '../../types/ordem.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '../../services/supabase';
+import {
+  EVENTO_ORDENS_ATUALIZADAS,
+} from '../../utils/helpers/eventos';
 
 export default function ListaOrdensScreen() {
   const navigation = useNavigation<any>();
@@ -33,19 +37,15 @@ export default function ListaOrdensScreen() {
     }
 
     try {
-      
       const dados = await ordemService.listar();
       setDiagnostico(`Consulta concluída. Ordens encontradas: ${dados.length}`);
 
-      // Ignora resultados de consultas antigas.
       if (numeroConsulta !== consultaAtual.current) {
         return;
       }
 
       setOrdens(dados);
-
     } catch (error) {
-
       setDiagnostico(`ERRO: ${String(error)}`);
 
       if (numeroConsulta === consultaAtual.current) {
@@ -60,23 +60,35 @@ export default function ListaOrdensScreen() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      console.log('LISTA RECEBEU FOCO');
-      carregarOrdens(true);
+  // Recarrega quando a tela ganha foco
+    useFocusEffect(
+      useCallback(() => {
+        console.log('LISTA RECEBEU FOCO');
+        carregarOrdens(true);
 
-      return () => {
-        // Invalida consultas pendentes ao sair da tela.
-        consultaAtual.current += 1;
-      };
-    }, [carregarOrdens])
-    
-  );
+        return () => {
+          consultaAtual.current += 1;
+        };
+      }, [carregarOrdens]),
+    );
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    carregarOrdens(false);
-  };
+    // Recarrega quando o formulário avisa que salvou
+    useEffect(() => {
+      const sub = DeviceEventEmitter.addListener(
+        EVENTO_ORDENS_ATUALIZADAS,
+        () => {
+          console.log('EVENTO: ordens atualizadas');
+          carregarOrdens(false);
+        },
+      );
+
+      return () => sub.remove();
+    }, [carregarOrdens]);
+
+    const onRefresh = () => {
+      setRefreshing(true);
+      carregarOrdens(false);
+    };
 
 
   const formatarData = (data: string) => {

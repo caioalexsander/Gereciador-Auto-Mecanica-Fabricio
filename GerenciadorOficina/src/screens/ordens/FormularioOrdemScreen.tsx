@@ -15,6 +15,7 @@ import { ordemService } from '../../services/ordem.service';
 import { OrdemServico, ItemServico, TipoOrdem } from '../../types/ordem.types';
 import { formatarTexto } from '../../utils/formatadores/formatarTexto';
 import { formatarTelefone } from '../../utils/formatadores/formatarTelefone';
+import { notificarOrdensAtualizadas } from '../../utils/helpers/eventos';
 
 export default function FormularioOrdemScreen() {
   const navigation = useNavigation<any>();
@@ -154,23 +155,20 @@ export default function FormularioOrdemScreen() {
 
       if (ordemId) {
         await ordemService.atualizar(ordemId, dados);
-
+        notificarOrdensAtualizadas();
         navigation.goBack();
-
         setTimeout(() => {
           Alert.alert('Sucesso', 'Ordem atualizada com sucesso!');
         }, 300);
-
       } else {
         await ordemService.criar(dados);
-
+        notificarOrdensAtualizadas();
         navigation.goBack();
-
         setTimeout(() => {
           Alert.alert('Sucesso', 'Ordem criada com sucesso!');
         }, 300);
       }
-      
+
     } catch (error) {
       console.error(error);
       Alert.alert('Erro', 'Não foi possível salvar a ordem.');
