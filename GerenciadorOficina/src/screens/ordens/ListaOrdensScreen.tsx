@@ -1,0 +1,240 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+} from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { ordemService } from '../../services/ordem.service';
+import { OrdemServico } from '../../types/ordem.types';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+export default function ListaOrdensScreen() {
+  const navigation = useNavigation<any>();
+  const [ordens, setOrdens] = useState<OrdemServico[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const carregarOrdens = async () => {
+    try {
+      const dados = await ordemService.listar();
+      setOrdens(dados);
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Erro', 'Não foi possível carregar as ordens de serviço.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarOrdens();
+    }, [])
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    carregarOrdens();
+  };
+
+  const formatarData = (data: string) => {
+    try {
+      return format(new Date(data), 'dd/MM/yyyy', { locale: ptBR });
+    } catch {
+      return data;
+    }
+  };
+
+  const formatarMoeda = (valor: number) => {
+    return valor.toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    });
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#8B0000" />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.titulo}>Ordens de Serviço</Text>
+        <TouchableOpacity
+          style={styles.botaoNovo}
+          onPress={() => navigation.navigate('FormularioOrdem')}
+        >
+          <Text style={styles.botaoNovoTexto}>+ Nova OS</Text>
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={ordens}
+        keyExtractor={(item) => item.id!}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>Nenhuma ordem de serviço encontrada</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.card}
+            onPress={() =>
+              navigation.navigate('FormularioOrdem', { ordemId: item.id })
+            }
+          >
+            <View style={styles.cardHeader}>
+              <Text style={styles.numero}>
+                OS #{item.numero?.toString().padStart(4, '0')}
+              </Text>
+              <View
+                style={[
+                  styles.badge,
+                  item.tipo === 'orcamento' ? styles.badgeOrcamento : styles.badgeOS,
+                ]}
+              >
+                <Text style={styles.badgeText}>
+                  {item.tipo === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço'}
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.cliente}>{item.cliente_nome}</Text>
+            <Text style={styles.veiculo}>
+              {item.veiculo_marca} {item.veiculo_modelo} — {item.veiculo_placa}
+            </Text>
+
+            <View style={styles.cardFooter}>
+              <Text style={styles.data}>{formatarData(item.data)}</Text>
+              <Text style={styles.total}>{formatarMoeda(item.valor_total)}</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  titulo: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  botaoNovo: {
+    backgroundColor: '#8B0000',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  botaoNovoTexto: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 8,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  numero: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#8B0000',
+  },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  badgeOrcamento: {
+    backgroundColor: '#FFF3CD',
+  },
+  badgeOS: {
+    backgroundColor: '#D4EDDA',
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  cliente: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+  },
+  veiculo: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 2,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  data: {
+    fontSize: 13,
+    color: '#888',
+  },
+  total: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#8B0000',
+  },
+  empty: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: '#999',
+    fontSize: 16,
+  },
+});
