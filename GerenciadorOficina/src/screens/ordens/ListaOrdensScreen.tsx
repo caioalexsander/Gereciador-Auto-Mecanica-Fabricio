@@ -129,6 +129,43 @@ export default function ListaOrdensScreen() {
     }
   };
 
+  const [alterandoStatusId, setAlterandoStatusId] = useState<string | null>(null);
+
+  const alternarStatus = async (ordem: OrdemServico) => {
+    if (!ordem.id) return;
+
+    const novoStatus = ordem.status === 'finalizado' ? 'aberto' : 'finalizado';
+    const label = novoStatus === 'finalizado' ? 'Finalizado' : 'Aberto';
+
+    Alert.alert(
+      'Alterar status',
+      `Marcar OS #${ordem.numero?.toString().padStart(4, '0')} como ${label}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Confirmar',
+          onPress: async () => {
+            try {
+              setAlterandoStatusId(ordem.id!);
+              await ordemService.atualizar(ordem.id!, { status: novoStatus });
+
+              setOrdens((atual) =>
+                atual.map((o) =>
+                  o.id === ordem.id ? { ...o, status: novoStatus } : o,
+                ),
+              );
+            } catch (error) {
+              console.error('Erro ao alterar status:', error);
+              Alert.alert('Erro', 'Não foi possível alterar o status.');
+            } finally {
+              setAlterandoStatusId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const formatarData = (data: string) => {
     try {
       return format(new Date(data), 'dd/MM/yyyy', { locale: ptBR });
@@ -214,30 +251,51 @@ export default function ListaOrdensScreen() {
                   {excluindoId === item.id ? (
                     <ActivityIndicator size="small" color="#fff" />
                   ) : (
-                    <Text style={styles.botaoExcluirTexto}>🗑️</Text>
+                    <Text style={styles.botaoExcluirTexto}>🗑</Text>
                   )}
                 </TouchableOpacity>
 
-                <View
-                  style={[
-                    styles.badge,
-                    item.status === 'finalizado'
-                      ? styles.badgeFinalizado
-                      : styles.badgeAberto,
-                  ]}
-                >
-                  <Text
+                <View style={styles.statusColuna}>
+                  <View
                     style={[
-                      styles.badgeText,
-                      item.status === 'finalizado' && styles.badgeTextFinalizado,
+                      styles.badge,
+                      item.status === 'finalizado'
+                        ? styles.badgeFinalizado
+                        : styles.badgeAberto,
                     ]}
                   >
-                    {item.status === 'finalizado' ? 'Finalizado' : 'Aberto'}
-                  </Text>
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        item.status === 'finalizado' && styles.badgeTextFinalizado,
+                      ]}
+                    >
+                      {item.status === 'finalizado' ? 'Finalizado' : 'Aberto'}
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.botaoStatus,
+                      item.status === 'finalizado'
+                        ? styles.botaoStatusReabrir
+                        : styles.botaoStatusFinalizar,
+                    ]}
+                    onPress={() => alternarStatus(item)}
+                    disabled={alterandoStatusId === item.id}
+                  >
+                    {alterandoStatusId === item.id ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Text style={styles.botaoStatusTexto}>
+                        {item.status === 'finalizado' ? 'Reabrir' : 'Finalizar'}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
                 </View>
               </View>
             </View>
-
+            
             {/* Área clicável para editar */}
             <TouchableOpacity
               activeOpacity={0.7}
@@ -326,11 +384,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
+  statusColuna: {
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  botaoStatus: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    minWidth: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botaoStatusFinalizar: {
+    backgroundColor: '#C0392B', // vermelho → vai para finalizado
+  },
+  botaoStatusReabrir: {
+    backgroundColor: '#28A745', // verde → volta para aberto
+  },
+  botaoStatusTexto: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   cardHeaderDireita: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 8,
-},
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
   botaoExcluir: {
     //backgroundColor: '#dd1600',
     width: 28,
