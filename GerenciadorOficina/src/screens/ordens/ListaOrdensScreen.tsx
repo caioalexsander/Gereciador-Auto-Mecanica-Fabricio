@@ -221,11 +221,18 @@ export default function ListaOrdensScreen() {
                 <View
                   style={[
                     styles.badge,
-                    item.tipo === 'orcamento' ? styles.badgeOrcamento : styles.badgeOS,
+                    item.status === 'finalizado'
+                      ? styles.badgeFinalizado
+                      : styles.badgeAberto,
                   ]}
                 >
-                  <Text style={styles.badgeText}>
-                    {item.tipo === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço'}
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      item.status === 'finalizado' && styles.badgeTextFinalizado,
+                    ]}
+                  >
+                    {item.status === 'finalizado' ? 'Finalizado' : 'Aberto'}
                   </Text>
                 </View>
               </View>
@@ -352,10 +359,6 @@ const styles = StyleSheet.create({
   badgeOS: {
     backgroundColor: '#D4EDDA',
   },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   cliente: {
     fontSize: 16,
     fontWeight: '600',
@@ -390,5 +393,19 @@ const styles = StyleSheet.create({
   emptyText: {
     color: '#999',
     fontSize: 16,
+  },
+  badgeAberto: {
+  backgroundColor: '#D4EDDA', // verde claro
+  },
+  badgeFinalizado: {
+    backgroundColor: '#F8D7DA', // vermelho claro
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#155724', // texto do aberto
+  },
+  badgeTextFinalizado: {
+    color: '#721C24', // texto do finalizado
   },
 });

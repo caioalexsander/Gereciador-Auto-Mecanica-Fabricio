@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ordemService } from '../../services/ordem.service';
-import { OrdemServico, ItemServico, TipoOrdem } from '../../types/ordem.types';
+import { OrdemServico, ItemServico, TipoOrdem, StatusOrdem } from '../../types/ordem.types';
 import { formatarTexto } from '../../utils/formatadores/formatarTexto';
 import { formatarTelefone } from '../../utils/formatadores/formatarTelefone';
 import { notificarOrdensAtualizadas } from '../../utils/helpers/eventos';
@@ -49,6 +49,7 @@ export default function FormularioOrdemScreen() {
   const [valorMaterial, setValorMaterial] = useState('0');
   const [valorMaoObra, setValorMaoObra] = useState('0');
   const [observacoes, setObservacoes] = useState('');
+  const [status, setStatus] = useState<StatusOrdem>('aberto');
 
   // Carregar ordem se for edição
   useEffect(() => {
@@ -63,6 +64,7 @@ export default function FormularioOrdemScreen() {
       const ordem = await ordemService.buscarPorId(ordemId);
       if (ordem) {
         setTipo(ordem.tipo);
+        setStatus(ordem.status ?? 'aberto');
         setData(ordem.data);
         setClienteNome(ordem.cliente_nome);
         setClienteEndereco(ordem.cliente_endereco);
@@ -133,6 +135,7 @@ export default function FormularioOrdemScreen() {
 
       const dados = {
         tipo,
+        status,
         data,
         cliente_nome: clienteNome.trim(),
         cliente_endereco: clienteEndereco.trim(),
@@ -365,6 +368,30 @@ export default function FormularioOrdemScreen() {
           </Text>
         </View>
       </View>
+      
+      {/* Status */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Status</Text>
+          <View style={styles.tipoContainer}>
+            <TouchableOpacity
+              style={[styles.tipoBotao, status === 'aberto' && styles.statusAbertoAtivo]}
+              onPress={() => setStatus('aberto')}
+            >
+              <Text style={[styles.tipoTexto, status === 'aberto' && styles.tipoTextoAtivo]}>
+                Aberto
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tipoBotao, status === 'finalizado' && styles.statusFinalizadoAtivo]}
+              onPress={() => setStatus('finalizado')}
+            >
+              <Text style={[styles.tipoTexto, status === 'finalizado' && styles.tipoTextoAtivo]}>
+                Finalizado
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
       {/* Observações */}
       <View style={styles.section}>
@@ -558,5 +585,13 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 16,
+  },
+  statusAbertoAtivo: {
+    backgroundColor: '#D4EDDA',
+    borderColor: '#28A745',
+  },
+  statusFinalizadoAtivo: {
+    backgroundColor: '#F8D7DA',
+    borderColor: '#C0392B',
   },
 });

@@ -1,4 +1,5 @@
 export type TipoOrdem = 'orcamento' | 'ordem_servico';
+export type StatusOrdem = 'aberto' | 'finalizado';
 
 export interface ItemServico {
   descricao: string;
@@ -9,6 +10,7 @@ export interface OrdemServico {
   id?: string;
   numero?: number;
   tipo: TipoOrdem;
+  status: StatusOrdem;
   data: string; // formato YYYY-MM-DD
   cliente_nome: string;
   cliente_endereco: string;
