@@ -14,6 +14,7 @@ import { ordemService } from '../../services/ordem.service';
 import { OrdemServico } from '../../types/ordem.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { supabase } from '../../services/supabase';
 
 export default function ListaOrdensScreen() {
   const navigation = useNavigation<any>();
@@ -23,10 +24,20 @@ export default function ListaOrdensScreen() {
 
   const carregarOrdens = async () => {
     try {
+      console.log('===== TESTE LISTAGEM OS =====');
+
+      const { data: sessionData } = await supabase.auth.getSession();
+
+      console.log('Usuário logado:', sessionData.session?.user?.id);
+
       const dados = await ordemService.listar();
+
+      console.log('Quantidade de OS:', dados.length);
+      console.log('Dados recebidos:', JSON.stringify(dados, null, 2));
+
       setOrdens(dados);
     } catch (error) {
-      console.error(error);
+      console.error('ERRO AO LISTAR OS:', error);
       Alert.alert('Erro', 'Não foi possível carregar as ordens de serviço.');
     } finally {
       setLoading(false);
@@ -36,6 +47,7 @@ export default function ListaOrdensScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setLoading(true);
       carregarOrdens();
     }, [])
   );
@@ -72,12 +84,25 @@ export default function ListaOrdensScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.titulo}>Ordens de Serviço</Text>
-        <TouchableOpacity
-          style={styles.botaoNovo}
-          onPress={() => navigation.navigate('FormularioOrdem')}
-        >
-          <Text style={styles.botaoNovoTexto}>+ Nova OS</Text>
-        </TouchableOpacity>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity
+            style={styles.botaoAtualizar}
+            onPress={onRefresh}
+            disabled={refreshing}
+          >
+            <Text style={styles.botaoAtualizarTexto}>
+              {refreshing ? 'Atualizando...' : '↻ Atualizar'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.botaoNovo}
+            onPress={() => navigation.navigate('FormularioOrdem')}
+          >
+            <Text style={styles.botaoNovoTexto}>+ Nova OS</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <FlatList
@@ -159,6 +184,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 6,
+  },
+  botaoAtualizar: {
+    backgroundColor: '#555',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+    justifyContent: 'center',
+  },
+
+  botaoAtualizarTexto: {
+    color: '#fff',
+    fontWeight: '600',
   },
   botaoNovoTexto: {
     color: '#fff',

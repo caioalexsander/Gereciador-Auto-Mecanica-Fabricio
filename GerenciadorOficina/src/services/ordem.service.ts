@@ -23,31 +23,6 @@ export const ordemService = {
     return data;
   },
 
-  /*async criar(ordem: OrdemServicoInsert): Promise<OrdemServico> {
-    // Busca o próximo número
-    const { data: ultima } = await supabase
-      .from('ordens_servico')
-      .select('numero')
-      .order('numero', { ascending: false })
-      .limit(1)
-      .single();
-
-    const proximoNumero = (ultima?.numero || 0) + 1;
-
-    const { data, error } = await supabase
-      .from('ordens_servico')
-      .insert({
-        ...ordem,
-        numero: proximoNumero,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
-  },*/
-
-
   async criar(ordem: OrdemServicoInsert): Promise<OrdemServico> {
     console.log('===== DIAGNÓSTICO ORDEM DE SERVIÇO =====');
 
