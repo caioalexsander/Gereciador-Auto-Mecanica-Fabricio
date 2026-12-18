@@ -154,13 +154,23 @@ export default function FormularioOrdemScreen() {
 
       if (ordemId) {
         await ordemService.atualizar(ordemId, dados);
-        Alert.alert('Sucesso', 'Ordem atualizada com sucesso!');
+
+        navigation.goBack();
+
+        setTimeout(() => {
+          Alert.alert('Sucesso', 'Ordem atualizada com sucesso!');
+        }, 300);
+
       } else {
         await ordemService.criar(dados);
-        Alert.alert('Sucesso', 'Ordem criada com sucesso!');
-      }
 
-      navigation.goBack();
+        navigation.goBack();
+
+        setTimeout(() => {
+          Alert.alert('Sucesso', 'Ordem criada com sucesso!');
+        }, 300);
+      }
+      
     } catch (error) {
       console.error(error);
       Alert.alert('Erro', 'Não foi possível salvar a ordem.');

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -21,41 +21,54 @@ export default function ListaOrdensScreen() {
   const [ordens, setOrdens] = useState<OrdemServico[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const consultaAtual = useRef(0);
 
-  const carregarOrdens = async () => {
+  const carregarOrdens = useCallback(async (mostrarLoading = false) => {
+    const numeroConsulta = ++consultaAtual.current;
+
+    if (mostrarLoading) {
+      setLoading(true);
+    }
+
     try {
-      console.log('===== TESTE LISTAGEM OS =====');
-
-      const { data: sessionData } = await supabase.auth.getSession();
-
-      console.log('Usuário logado:', sessionData.session?.user?.id);
-
       const dados = await ordemService.listar();
 
-      console.log('Quantidade de OS:', dados.length);
-      console.log('Dados recebidos:', JSON.stringify(dados, null, 2));
+      // Ignora resultados de consultas antigas.
+      if (numeroConsulta !== consultaAtual.current) {
+        return;
+      }
 
       setOrdens(dados);
+
     } catch (error) {
-      console.error('ERRO AO LISTAR OS:', error);
-      Alert.alert('Erro', 'Não foi possível carregar as ordens de serviço.');
+      if (numeroConsulta === consultaAtual.current) {
+        console.error('Erro ao carregar ordens:', error);
+        Alert.alert('Erro', 'Não foi possível carregar as ordens de serviço.');
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (numeroConsulta === consultaAtual.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      carregarOrdens();
-    }, [])
+      carregarOrdens(true);
+
+      return () => {
+        // Invalida consultas pendentes ao sair da tela.
+        consultaAtual.current += 1;
+      };
+    }, [carregarOrdens])
   );
 
   const onRefresh = () => {
     setRefreshing(true);
-    carregarOrdens();
+    carregarOrdens(false);
   };
+
 
   const formatarData = (data: string) => {
     try {
