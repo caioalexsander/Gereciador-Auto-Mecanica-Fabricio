@@ -13,6 +13,8 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ordemService } from '../../services/ordem.service';
 import { OrdemServico, ItemServico, TipoOrdem } from '../../types/ordem.types';
+import { formatarTexto } from '../../utils/formatadores/formatarTexto';
+import { formatarTelefone } from '../../utils/formatadores/formatarTelefone';
 
 export default function FormularioOrdemScreen() {
   const navigation = useNavigation<any>();
@@ -216,10 +218,10 @@ export default function FormularioOrdemScreen() {
         <Text style={styles.sectionTitle}>Dados do Cliente</Text>
 
         <Text style={styles.label}>Nome *</Text>
-        <TextInput style={styles.input} value={clienteNome} onChangeText={setClienteNome} />
+        <TextInput style={styles.input} value={clienteNome} onChangeText={(texto) => setClienteNome(formatarTexto(texto))} />
 
         <Text style={styles.label}>Endereço</Text>
-        <TextInput style={styles.input} value={clienteEndereco} onChangeText={setClienteEndereco} />
+        <TextInput style={styles.input} value={clienteEndereco} onChangeText={(texto) => setClienteEndereco(formatarTexto(texto))} />
 
         <View style={styles.row}>
           <View style={styles.half}>
@@ -228,7 +230,7 @@ export default function FormularioOrdemScreen() {
           </View>
           <View style={styles.half}>
             <Text style={styles.label}>Bairro</Text>
-            <TextInput style={styles.input} value={clienteBairro} onChangeText={setClienteBairro} />
+            <TextInput style={styles.input} value={clienteBairro} onChangeText={(texto) => setClienteBairro(formatarTexto(texto))} />
           </View>
         </View>
 
@@ -236,8 +238,9 @@ export default function FormularioOrdemScreen() {
         <TextInput
           style={styles.input}
           value={clienteTelefone}
-          onChangeText={setClienteTelefone}
+          onChangeText={(texto) => setClienteTelefone(formatarTelefone(texto))}
           keyboardType="phone-pad"
+          maxLength={16}
         />
       </View>
 
@@ -248,18 +251,18 @@ export default function FormularioOrdemScreen() {
         <View style={styles.row}>
           <View style={styles.half}>
             <Text style={styles.label}>Marca</Text>
-            <TextInput style={styles.input} value={veiculoMarca} onChangeText={setVeiculoMarca} />
+            <TextInput style={styles.input} value={veiculoMarca} onChangeText={(texto) => setVeiculoMarca(formatarTexto(texto))} />
           </View>
           <View style={styles.half}>
             <Text style={styles.label}>Modelo</Text>
-            <TextInput style={styles.input} value={veiculoModelo} onChangeText={setVeiculoModelo} />
+            <TextInput style={styles.input} value={veiculoModelo} onChangeText={(texto) => setVeiculoModelo(formatarTexto(texto))} />
           </View>
         </View>
 
         <View style={styles.row}>
           <View style={styles.half}>
             <Text style={styles.label}>Cor</Text>
-            <TextInput style={styles.input} value={veiculoCor} onChangeText={setVeiculoCor} />
+            <TextInput style={styles.input} value={veiculoCor} onChangeText={(texto) => setVeiculoCor(formatarTexto(texto))} />
           </View>
           <View style={styles.half}>
             <Text style={styles.label}>Ano</Text>
@@ -273,7 +276,9 @@ export default function FormularioOrdemScreen() {
             <TextInput
               style={styles.input}
               value={veiculoPlaca}
-              onChangeText={setVeiculoPlaca}
+              onChangeText={(texto) => {
+                setVeiculoPlaca(texto.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7));
+              }}
               autoCapitalize="characters"
             />
           </View>
@@ -291,7 +296,7 @@ export default function FormularioOrdemScreen() {
         {servicos.map((item, index) => (
           <View key={index} style={styles.servicoItem}>
             <TextInput
-              style={[styles.input, { flex: 1 }]}
+              style={[styles.input, styles.inputDescricao]}
               placeholder="Descrição do serviço"
               value={item.descricao}
               onChangeText={(text) => atualizarServico(index, 'descricao', text)}
@@ -468,14 +473,22 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   servicoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 6,
+  marginBottom: 8,
+  width: '100%',
   },
   inputValor: {
-    width: 90,
-    textAlign: 'right',
+  width: 100,
+  flexShrink: 0,
+  textAlign: 'left',
+  paddingHorizontal: 6,
+  fontSize: 14,
+  },
+  inputDescricao: {
+  flex: 1,
+  minWidth: 1,
   },
   botaoRemover: {
     padding: 8,
