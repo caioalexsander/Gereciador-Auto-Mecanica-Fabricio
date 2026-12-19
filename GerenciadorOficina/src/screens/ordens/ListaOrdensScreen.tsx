@@ -28,24 +28,20 @@ export default function ListaOrdensScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const consultaAtual = useRef(0);
-  const [diagnostico, setDiagnostico] = useState('Aguardando atualização...');
+
 
   const carregarOrdens = useCallback(async (mostrarLoading = false) => {
-    setDiagnostico('Iniciando consulta...');
     const numeroConsulta = ++consultaAtual.current;
-
-    const dados = await ordemService.listar({
-      tipo: 'ordem_servico',
-      status: 'aberto',
-    });
 
     if (mostrarLoading) {
       setLoading(true);
     }
 
     try {
-      const dados = await ordemService.listar();
-      setDiagnostico(`Consulta concluída. Ordens encontradas: ${dados.length}`);
+      const dados = await ordemService.listar({
+          tipo: 'ordem_servico',
+          status: 'aberto',
+      });
 
       if (numeroConsulta !== consultaAtual.current) {
         return;
@@ -53,7 +49,6 @@ export default function ListaOrdensScreen() {
 
       setOrdens(dados);
     } catch (error) {
-      setDiagnostico(`ERRO: ${String(error)}`);
 
       if (numeroConsulta === consultaAtual.current) {
         console.error('Erro ao carregar ordens:', error);
@@ -124,7 +119,6 @@ export default function ListaOrdensScreen() {
       await ordemService.excluir(id);
       setOrdens((atual) => {
         const novas = atual.filter((o) => o.id !== id);
-        setDiagnostico(`Consulta concluída. Ordens encontradas: ${novas.length}`);
         return novas;
       });
       Alert.alert('Sucesso', 'Ordem excluída com sucesso.');
@@ -221,7 +215,7 @@ export default function ListaOrdensScreen() {
           >
             <Text style={styles.botaoSecundarioTexto}>Finalizadas</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={styles.botaoAtualizar}
             onPress={onRefresh}
@@ -240,15 +234,6 @@ export default function ListaOrdensScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
-      <Text style={{
-        padding: 10,
-        backgroundColor: '#FFF3CD',
-        color: '#333',
-        fontSize: 13,
-      }}>
-        {diagnostico}
-      </Text>
 
       <FlatList
         data={ordens}

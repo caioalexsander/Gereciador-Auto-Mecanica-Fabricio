@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  Image,
   TextInput,
   TouchableOpacity,
   StyleSheet,
@@ -15,6 +16,7 @@ import {
 
 import { supabase } from '../../services/supabase';
 import { useNavigation } from '@react-navigation/native';
+import OficinaLogo from '../../assets/images/oficina-logo.png';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -90,11 +92,15 @@ export default function LoginScreen() {
         <View style={styles.card}>
 
           <View style={styles.logoContainer}>
-            <Text style={styles.logo}>🔧</Text>
+            <Image
+              source={OficinaLogo}
+              style={styles.logo}
+              resizeMode="contain"
+            />
           </View>
 
           <Text style={styles.titulo}>
-            GERENCIADOR DE OFICINA
+            GERENCIADOR Auto Mecânica Fabricio
           </Text>
 
           <Text style={styles.subtitulo}>
@@ -197,11 +203,12 @@ const styles = StyleSheet.create({
 
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 15,
+    justifyContent: 'center',
   },
 
   logo: {
-    fontSize: 55,
+    width: 120,
+    height: 120,
   },
 
   titulo: {
