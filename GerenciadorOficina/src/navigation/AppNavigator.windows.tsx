@@ -18,6 +18,7 @@ import {
 import ListaOrdensScreen from '../screens/ordens/ListaOrdensScreen';
 import FormularioOrdemScreen from '../screens/ordens/FormularioOrdemScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
+import ImprimirOrdemScreen from '../screens/ordens/ImprimirOrdemScreen';
 
 // Navegador personalizado para Windows
 function WindowsStackNavigator({
@@ -103,7 +104,11 @@ export default function AppNavigatorWindows() {
             title: 'Login Oficina Mecânica',
           }}
         />
-        
+        <Stack.Screen
+          name="ImprimirOrdem"
+          component={ImprimirOrdemScreen}
+          options={{ title: 'Imprimir Ordem' }}
+        />
         <Stack.Screen
           name="ListaOrdens"
           component={ListaOrdensScreen}

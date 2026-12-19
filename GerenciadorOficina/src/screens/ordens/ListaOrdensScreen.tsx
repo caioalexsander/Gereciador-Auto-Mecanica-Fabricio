@@ -16,7 +16,6 @@ import { OrdemServico } from '../../types/ordem.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '../../services/supabase';
-import { imprimirOrdem } from '../../services/print.service';
 import {
   EVENTO_ORDENS_ATUALIZADAS,
 } from '../../utils/helpers/eventos';
@@ -132,18 +131,8 @@ export default function ListaOrdensScreen() {
 
   const [imprimindoId, setImprimindoId] = useState<string | null>(null);
 
-  const imprimirOrdemLista = async (ordem: OrdemServico) => {
-    if (!ordem.id) return;
-
-    try {
-      setImprimindoId(ordem.id);
-      await imprimirOrdem(ordem);
-    } catch (error) {
-      console.error('Erro ao imprimir ordem:', error);
-      Alert.alert('Erro', 'Não foi possível iniciar a impressão.');
-    } finally {
-      setImprimindoId(null);
-    }
+  const imprimirOrdemLista = (ordem: OrdemServico) => {
+    navigation.navigate('ImprimirOrdem', { ordem });
   };
 
   const [alterandoStatusId, setAlterandoStatusId] = useState<string | null>(null);
