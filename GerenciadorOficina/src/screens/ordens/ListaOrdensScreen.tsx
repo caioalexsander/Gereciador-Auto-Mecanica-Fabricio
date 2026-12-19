@@ -16,6 +16,7 @@ import { OrdemServico } from '../../types/ordem.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '../../services/supabase';
+import { imprimirOrdem } from '../../services/print.service';
 import {
   EVENTO_ORDENS_ATUALIZADAS,
 } from '../../utils/helpers/eventos';
@@ -126,6 +127,22 @@ export default function ListaOrdensScreen() {
       Alert.alert('Erro', 'Não foi possível excluir a ordem de serviço.');
     } finally {
       setExcluindoId(null);
+    }
+  };
+
+  const [imprimindoId, setImprimindoId] = useState<string | null>(null);
+
+  const imprimirOrdemLista = async (ordem: OrdemServico) => {
+    if (!ordem.id) return;
+
+    try {
+      setImprimindoId(ordem.id);
+      await imprimirOrdem(ordem);
+    } catch (error) {
+      console.error('Erro ao imprimir ordem:', error);
+      Alert.alert('Erro', 'Não foi possível iniciar a impressão.');
+    } finally {
+      setImprimindoId(null);
     }
   };
 
@@ -242,6 +259,19 @@ export default function ListaOrdensScreen() {
               </Text>
 
               <View style={styles.cardHeaderDireita}>
+                <TouchableOpacity
+                  style={styles.botaoImprimir}
+                  onPress={() => imprimirOrdemLista(item)}
+                  disabled={imprimindoId === item.id}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  {imprimindoId === item.id ? (
+                    <ActivityIndicator size="small" color="#555" />
+                  ) : (
+                    <Text style={styles.botaoImprimirTexto}>🖨</Text>
+                  )}
+                </TouchableOpacity>
+                
                 <TouchableOpacity
                   style={styles.botaoExcluir}
                   onPress={() => confirmarExclusao(item)}
@@ -423,6 +453,21 @@ const styles = StyleSheet.create({
   botaoExcluirTexto: {
     fontSize: 16,
     color: '#fff',
+  },
+  acoesBotoes: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 4,
+},
+  botaoImprimir: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  botaoImprimirTexto: {
+    fontSize: 16,
   },
   numero: {
     fontSize: 16,
