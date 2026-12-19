@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
+  Image,
   FlatList,
   TouchableOpacity,
   StyleSheet,
@@ -19,6 +20,7 @@ import { supabase } from '../../services/supabase';
 import {
   EVENTO_ORDENS_ATUALIZADAS,
 } from '../../utils/helpers/eventos';
+import OficinaLogo from '../../assets/images/oficina-logo.png';
 
 export default function ListaOrdensScreen() {
   const navigation = useNavigation<any>();
@@ -327,6 +329,14 @@ export default function ListaOrdensScreen() {
                 {item.veiculo_marca} {item.veiculo_modelo} — {item.veiculo_placa}
               </Text>
 
+              <View style={styles.logoOrdemContainer}>
+                <Image
+                  source={OficinaLogo}
+                  style={styles.logoOrdem}
+                  resizeMode="contain"
+                />
+              </View>
+
               <View style={styles.cardFooter}>
                 <Text style={styles.data}>{formatarData(item.data)}</Text>
                 <Text style={styles.total}>{formatarMoeda(item.valor_total)}</Text>
@@ -389,7 +399,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginHorizontal: 16,
     marginTop: 12,
-    padding: 16,
+    padding: 0,
     borderRadius: 8,
     elevation: 2,
     shadowColor: '#000',
@@ -519,6 +529,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#155724', // texto do aberto
+  },
+  logoOrdemContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+
+  logoOrdem: {
+    width: 150,
+    height: 100,
   },
   badgeTextFinalizado: {
     color: '#721C24', // texto do finalizado

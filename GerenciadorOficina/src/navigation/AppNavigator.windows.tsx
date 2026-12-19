@@ -13,12 +13,14 @@ import {
   Text,
   Pressable,
   StyleSheet,
+  Image,
 } from 'react-native';
 
 import ListaOrdensScreen from '../screens/ordens/ListaOrdensScreen';
 import FormularioOrdemScreen from '../screens/ordens/FormularioOrdemScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import ImprimirOrdemScreen from '../screens/ordens/ImprimirOrdemScreen';
+import OficinaLogo from '../assets/images/oficina-logo.png';
 
 // Navegador personalizado para Windows
 function WindowsStackNavigator({
@@ -43,7 +45,8 @@ function WindowsStackNavigator({
   const descriptor = descriptors[rotaAtual.key];
 
   const titulo =
-    descriptor.options.title || rotaAtual.name;
+    (descriptor.options as { title?: string }).title ||
+    rotaAtual.name;
 
   const podeVoltar = state.index > 0;
 
@@ -67,9 +70,17 @@ function WindowsStackNavigator({
             )}
           </View>
 
-          <Text style={styles.headerTitle}>
-            {titulo}
-          </Text>
+          <View style={styles.headerBrand}>
+            <Image
+              source={OficinaLogo}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
+
+            <Text style={styles.headerTitle}>
+              {titulo}
+            </Text>
+          </View>
 
           <View style={styles.headerRight} />
         </View>
@@ -113,7 +124,7 @@ export default function AppNavigatorWindows() {
           name="ListaOrdens"
           component={ListaOrdensScreen}
           options={{
-            title: 'Oficina Mecânica',
+            title: 'Auto Mecânica Fabricio',
           }}
         />
 
@@ -139,13 +150,13 @@ const styles = StyleSheet.create({
 
   header: {
     height: 58,
-    backgroundColor: '#8B0000',
+    backgroundColor: '#15151a',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#660000',
+    borderBottomColor: '#15151a',
   },
 
   headerLeft: {
@@ -174,7 +185,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
   },
+  headerBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
 
+  headerLogo: {
+    width: 60,
+    height: 60,
+  },
   content: {
     flex: 1,
   },
