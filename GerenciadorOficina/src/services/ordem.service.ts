@@ -1,36 +1,39 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
-import { OrdemServico, OrdemServicoInsert } from '../types/ordem.types';
+import { OrdemServico, OrdemServicoInsert, TipoOrdem, StatusOrdem } from '../types/ordem.types';
+
+export type FiltrosListagem = {
+  tipo?: TipoOrdem;
+  status?: StatusOrdem;
+};
 
 export const ordemService = {
-  /**
-   * Lista ordens com GET direto + cache-bust.
-   * No React Native Windows o GET do client do Supabase
-   * pode devolver resposta antiga; o insert (POST) não.
-   */
-  async listar(): Promise<OrdemServico[]> {
+  async listar(filtros?: FiltrosListagem): Promise<OrdemServico[]> {
     const {
       data: { session },
       error: sessionError,
     } = await supabase.auth.getSession();
 
-    if (sessionError) {
-      throw sessionError;
-    }
+    if (sessionError) throw sessionError;
 
     if (!session?.access_token) {
       throw new Error('Sessão não encontrada. Faça login novamente.');
     }
 
-    // Filtro válido no PostgREST: created_at <= agora
-    // - Retorna todas as OS já criadas
-    // - URL muda a cada chamada → evita cache do GET no Windows
     const agora = encodeURIComponent(new Date().toISOString());
 
-    const url =
+    let url =
       `${SUPABASE_URL}/rest/v1/ordens_servico` +
       `?select=*` +
       `&order=created_at.desc` +
       `&created_at=lte.${agora}`;
+
+    // Filtros válidos do PostgREST (eq.)
+    if (filtros?.tipo) {
+      url += `&tipo=eq.${filtros.tipo}`;
+    }
+    if (filtros?.status) {
+      url += `&status=eq.${filtros.status}`;
+    }
 
     const response = await fetch(url, {
       method: 'GET',
@@ -50,9 +53,7 @@ export const ordemService = {
     }
 
     const data = (await response.json()) as OrdemServico[];
-
-    console.log('REGISTROS RECEBIDOS (listar direto):', data?.length);
-
+    console.log('REGISTROS RECEBIDOS (listar):', data?.length, filtros ?? {});
     return data || [];
   },
 

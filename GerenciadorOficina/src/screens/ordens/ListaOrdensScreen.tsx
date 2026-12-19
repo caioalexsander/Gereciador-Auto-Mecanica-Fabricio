@@ -34,6 +34,11 @@ export default function ListaOrdensScreen() {
     setDiagnostico('Iniciando consulta...');
     const numeroConsulta = ++consultaAtual.current;
 
+    const dados = await ordemService.listar({
+      tipo: 'ordem_servico',
+      status: 'aberto',
+    });
+
     if (mostrarLoading) {
       setLoading(true);
     }
@@ -202,7 +207,21 @@ export default function ListaOrdensScreen() {
       <View style={styles.header}>
         <Text style={styles.titulo}>Ordens de Serviço</Text>
 
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
+          <TouchableOpacity
+            style={styles.botaoSecundario}
+            onPress={() => navigation.navigate('ListaOrcamentos')}
+          >
+            <Text style={styles.botaoSecundarioTexto}>Orçamentos</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.botaoSecundario}
+            onPress={() => navigation.navigate('ListaFinalizadas')}
+          >
+            <Text style={styles.botaoSecundarioTexto}>Finalizadas</Text>
+          </TouchableOpacity>
+          
           <TouchableOpacity
             style={styles.botaoAtualizar}
             onPress={onRefresh}
@@ -544,5 +563,17 @@ const styles = StyleSheet.create({
   },
   badgeTextFinalizado: {
     color: '#721C24', // texto do finalizado
+  },
+  botaoSecundario: {
+    backgroundColor: '#2C3E50',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+    justifyContent: 'center',
+  },
+  botaoSecundarioTexto: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 13,
   },
 });

@@ -21,6 +21,8 @@ import FormularioOrdemScreen from '../screens/ordens/FormularioOrdemScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import ImprimirOrdemScreen from '../screens/ordens/ImprimirOrdemScreen';
 import OficinaLogo from '../assets/images/oficina-logo.png';
+import ListaOrcamentosScreen from '../screens/ordens/ListaOrcamentosScreen';
+import ListaFinalizadasScreen from '../screens/ordens/ListaFinalizadasScreen';
 
 // Navegador personalizado para Windows
 function WindowsStackNavigator({
@@ -127,7 +129,16 @@ export default function AppNavigatorWindows() {
             title: 'Auto Mecânica Fabricio',
           }}
         />
-
+        <Stack.Screen
+          name="ListaOrcamentos"
+          component={ListaOrcamentosScreen}
+          options={{ title: 'Orçamentos' }}
+        />
+        <Stack.Screen
+          name="ListaFinalizadas"
+          component={ListaFinalizadasScreen}
+          options={{ title: 'OS Finalizadas' }}
+        />
         <Stack.Screen
           name="FormularioOrdem"
           component={FormularioOrdemScreen}
