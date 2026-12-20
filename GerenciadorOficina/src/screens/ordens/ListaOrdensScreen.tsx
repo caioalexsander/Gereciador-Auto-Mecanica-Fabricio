@@ -21,6 +21,7 @@ import {
   EVENTO_ORDENS_ATUALIZADAS,
 } from '../../utils/helpers/eventos';
 import OficinaLogo from '../../assets/images/oficina-logo.png';
+import { notificarOrdensAtualizadas } from '../../utils/helpers/eventos';
 
 export default function ListaOrdensScreen() {
   const navigation = useNavigation<any>();
@@ -155,7 +156,7 @@ export default function ListaOrdensScreen() {
             try {
               setAlterandoStatusId(ordem.id!);
               await ordemService.atualizar(ordem.id!, { status: novoStatus });
-
+              notificarOrdensAtualizadas();
               setOrdens((atual) =>
                 atual.map((o) =>
                   o.id === ordem.id ? { ...o, status: novoStatus } : o,
@@ -306,7 +307,9 @@ export default function ListaOrdensScreen() {
                         ? styles.botaoStatusReabrir
                         : styles.botaoStatusFinalizar,
                     ]}
-                    onPress={() => alternarStatus(item)}
+                    onPress={async () => {
+                        await alternarStatus(item);
+                      }}
                     disabled={alterandoStatusId === item.id}
                   >
                     {alterandoStatusId === item.id ? (
