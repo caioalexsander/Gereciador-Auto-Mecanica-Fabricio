@@ -19,7 +19,9 @@ export const ordemService = {
       throw new Error('Sessão não encontrada. Faça login novamente.');
     }
 
-    const agora = encodeURIComponent(new Date().toISOString());
+    // Margem de 5 min: quebra cache e não exclui OS recém-criada
+    const agoraComMargem = new Date(Date.now() + 5 * 60 * 1000);
+    const agora = encodeURIComponent(agoraComMargem.toISOString());
 
     let url =
       `${SUPABASE_URL}/rest/v1/ordens_servico` +
@@ -27,7 +29,6 @@ export const ordemService = {
       `&order=created_at.desc` +
       `&created_at=lte.${agora}`;
 
-    // Filtros válidos do PostgREST (eq.)
     if (filtros?.tipo) {
       url += `&tipo=eq.${filtros.tipo}`;
     }
@@ -69,44 +70,42 @@ export const ordemService = {
   },
 
   async criar(ordem: OrdemServicoInsert): Promise<OrdemServico> {
-    console.log('===== DIAGNÓSTICO ORDEM DE SERVIÇO =====');
+  console.log('===== DIAGNÓSTICO ORDEM DE SERVIÇO =====');
 
-    // 1. Verifica a sessão
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
 
-    const session = sessionData.session;
+  const session = sessionData.session;
 
-    console.log('Sessão existente:', !!session);
-    console.log('ID do usuário:', session?.user?.id ?? 'SEM USUÁRIO');
-    console.log('Erro da sessão:', sessionError?.message ?? 'Nenhum');
+  console.log('Sessão existente:', !!session);
+  console.log('ID do usuário:', session?.user?.id ?? 'SEM USUÁRIO');
+  console.log('Erro da sessão:', sessionError?.message ?? 'Nenhum');
 
-    if (!session) {
-      throw new Error(
-        'Não existe sessão autenticada no Supabase.'
-      );
-    }
+  if (!session) {
+    throw new Error('Não existe sessão autenticada no Supabase.');
+  }
 
-    // 2. Busca o último número
-    const { data: ultima, error: buscaError } = await supabase
-      .from('ordens_servico')
-      .select('numero')
-      .order('numero', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  // Número inicial a partir do maior que o usuário consegue ver
+  const { data: ultima, error: buscaError } = await supabase
+    .from('ordens_servico')
+    .select('numero')
+    .not('numero', 'is', null)
+    .order('numero', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    console.log('Última ordem:', ultima);
-    console.log('Erro ao buscar última ordem:', buscaError);
+  console.log('Última ordem visível:', ultima);
+  console.log('Erro ao buscar última ordem:', buscaError);
 
-    if (buscaError) {
-      throw buscaError;
-    }
+  if (buscaError) {
+    throw buscaError;
+  }
 
-    const proximoNumero = (ultima?.numero || 0) + 1;
+  let proximoNumero = (ultima?.numero ?? 0) + 1;
+  const maxTentativas = 20;
 
-    // 3. Tenta cadastrar
-    console.log('Tentando inserir ordem:', ordem);
-    console.log('Próximo número:', proximoNumero);
+  for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+    console.log(`Tentativa ${tentativa} — número: ${proximoNumero}`);
 
     const { data, error } = await supabase
       .from('ordens_servico')
@@ -117,15 +116,26 @@ export const ordemService = {
       .select()
       .single();
 
-    if (error) {
-      console.error('ERRO NO INSERT:', error);
-      throw error;
+    if (!error) {
+      console.log('ORDEM CADASTRADA:', data);
+      return data;
     }
 
-    console.log('ORDEM CADASTRADA:', data);
+    // Número já existe no banco (mesmo que o SELECT não veja por RLS)
+    if (error.code === '23505') {
+      console.warn(`Número ${proximoNumero} já existe, tentando o próximo...`);
+      proximoNumero += 1;
+      continue;
+    }
 
-    return data;
-  },
+    console.error('ERRO NO INSERT:', error);
+    throw error;
+  }
+
+  throw new Error(
+    'Não foi possível gerar um número de OS disponível. Tente novamente.',
+  );
+},
 
 
   async atualizar(id: string, ordem: Partial<OrdemServicoInsert>): Promise<OrdemServico> {
@@ -149,3 +159,5 @@ export const ordemService = {
     if (error) throw error;
   },
 };
+
+//caio

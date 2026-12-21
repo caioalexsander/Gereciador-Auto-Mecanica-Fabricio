@@ -158,16 +158,16 @@ export default function FormularioOrdemScreen() {
 
       if (ordemId) {
         await ordemService.atualizar(ordemId, dados);
-        notificarOrdensAtualizadas();
         navigation.goBack();
         setTimeout(() => {
+          notificarOrdensAtualizadas();
           Alert.alert('Sucesso', 'Ordem atualizada com sucesso!');
         }, 300);
       } else {
         await ordemService.criar(dados);
-        notificarOrdensAtualizadas();
         navigation.goBack();
         setTimeout(() => {
+          notificarOrdensAtualizadas();
           Alert.alert('Sucesso', 'Ordem criada com sucesso!');
         }, 300);
       }
