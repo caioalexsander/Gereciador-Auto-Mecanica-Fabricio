@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Switch,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { ordemService } from '../../services/ordem.service';
 import { OrdemServico, ItemServico, TipoOrdem, StatusOrdem } from '../../types/ordem.types';
 import { formatarTexto } from '../../utils/formatadores/formatarTexto';
@@ -51,12 +51,58 @@ export default function FormularioOrdemScreen() {
   const [observacoes, setObservacoes] = useState('');
   const [status, setStatus] = useState<StatusOrdem>('aberto');
 
-  // Carregar ordem se for edição
-  useEffect(() => {
-    if (ordemId) {
+  // Carregar ordem sempre que a tela ganhar foco (edição)
+  useFocusEffect(
+    useCallback(() => {
+      if (!ordemId) return;
+
+      let cancelado = false;
+
+      const carregarOrdem = async () => {
+        try {
+          setLoading(true);
+          const ordem = await ordemService.buscarPorId(ordemId);
+          if (cancelado || !ordem) return;
+
+          setTipo(ordem.tipo);
+          setStatus(ordem.status ?? 'aberto');
+          setData(ordem.data);
+          setClienteNome(ordem.cliente_nome);
+          setClienteEndereco(ordem.cliente_endereco);
+          setClienteNumero(ordem.cliente_numero);
+          setClienteBairro(ordem.cliente_bairro);
+          setClienteTelefone(ordem.cliente_telefone);
+          setVeiculoModelo(ordem.veiculo_modelo);
+          setVeiculoMarca(ordem.veiculo_marca);
+          setVeiculoCor(ordem.veiculo_cor);
+          setVeiculoAno(ordem.veiculo_ano);
+          setVeiculoPlaca(ordem.veiculo_placa);
+          setVeiculoKm(ordem.veiculo_km);
+          setServicos(
+            ordem.servicos?.length ? ordem.servicos : [{ descricao: '', valor: 0 }],
+          );
+          setValorTerceiros(String(ordem.valor_terceiros || 0));
+          setValorMaterial(String(ordem.valor_material || 0));
+          setValorMaoObra(String(ordem.valor_mao_obra || 0));
+          setObservacoes(ordem.observacoes || '');
+        } catch (error) {
+          if (!cancelado) {
+            Alert.alert('Erro', 'Não foi possível carregar a ordem.');
+          }
+        } finally {
+          if (!cancelado) {
+            setLoading(false);
+          }
+        }
+      };
+
       carregarOrdem();
-    }
-  }, [ordemId]);
+
+      return () => {
+        cancelado = true;
+      };
+    }, [ordemId]),
+  );
 
   const carregarOrdem = async () => {
     try {

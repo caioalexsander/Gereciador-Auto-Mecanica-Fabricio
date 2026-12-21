@@ -59,14 +59,47 @@ export const ordemService = {
   },
 
   async buscarPorId(id: string): Promise<OrdemServico | null> {
-    const { data, error } = await supabase
-      .from('ordens_servico')
-      .select('*')
-      .eq('id', id)
-      .single();
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
 
-    if (error) throw error;
-    return data;
+    if (sessionError) throw sessionError;
+
+    if (!session?.access_token) {
+      throw new Error('Sessão não encontrada. Faça login novamente.');
+    }
+
+    // anti-cache (mesmo motivo do listar)
+    const agoraComMargem = new Date(Date.now() + 5 * 60 * 1000);
+    const agora = encodeURIComponent(agoraComMargem.toISOString());
+
+    const url =
+      `${SUPABASE_URL}/rest/v1/ordens_servico` +
+      `?select=*` +
+      `&id=eq.${encodeURIComponent(id)}` +
+      `&created_at=lte.${agora}` +
+      `&limit=1`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache, no-store, max-age=0',
+        Pragma: 'no-cache',
+      },
+    });
+
+    if (!response.ok) {
+      const texto = await response.text();
+      console.error('Erro HTTP ao buscar ordem:', response.status, texto);
+      throw new Error(`Falha ao buscar ordem (${response.status})`);
+    }
+
+    const data = (await response.json()) as OrdemServico[];
+    return data?.[0] ?? null;
   },
 
   async criar(ordem: OrdemServicoInsert): Promise<OrdemServico> {
