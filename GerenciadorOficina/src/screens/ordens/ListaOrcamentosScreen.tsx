@@ -197,7 +197,7 @@ export default function ListaOrdensScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.titulo}>Ordens de Serviço</Text>
+        <Text style={styles.titulo}>Orçamentos</Text>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
           <TouchableOpacity

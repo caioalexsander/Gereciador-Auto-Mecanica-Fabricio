@@ -46,11 +46,17 @@ function WindowsStackNavigator({
   const rotaAtual = state.routes[state.index];
   const descriptor = descriptors[rotaAtual.key];
 
-  const titulo =
-    (descriptor.options as { title?: string }).title ||
-    rotaAtual.name;
+  const opcoes = descriptor.options as {
+    title?: string;
+    showBack?: boolean;
+  };
 
-  const podeVoltar = state.index > 0;
+  const titulo = opcoes.title || rotaAtual.name;
+
+  // Por padrão mostra voltar se não for a primeira tela;
+  // telas com showBack: false escondem o botão
+  const podeVoltar =
+    state.index > 0 && opcoes.showBack !== false;
 
   return (
     <NavigationContent>
@@ -126,18 +132,18 @@ export default function AppNavigatorWindows() {
           name="ListaOrdens"
           component={ListaOrdensScreen}
           options={{
-            title: 'Auto Mecânica Fabricio',
+            title: 'Auto Mecânica Fabricio', showBack: false
           }}
         />
         <Stack.Screen
           name="ListaOrcamentos"
           component={ListaOrcamentosScreen}
-          options={{ title: 'Orçamentos' }}
+          options={{ title: 'Auto Mecânica Fabricio', showBack: false }}
         />
         <Stack.Screen
           name="ListaFinalizadas"
           component={ListaFinalizadasScreen}
-          options={{ title: 'OS Finalizadas' }}
+          options={{ title: 'Auto Mecânica Fabricio', showBack: false }}
         />
         <Stack.Screen
           name="FormularioOrdem"
