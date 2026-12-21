@@ -120,7 +120,7 @@ export default function AppNavigatorWindows() {
           name="TelaLogin"
           component={LoginScreen}
           options={{
-            title: 'Login Oficina Mecânica',
+            title: 'Login Auto Mecânica Fabricio',
           }}
         />
         <Stack.Screen
